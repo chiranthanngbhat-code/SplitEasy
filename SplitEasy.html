@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitEasy - Shared Expense Splitter</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#6b7385; --line:#e4e8f0;
+    --primary:#4f46e5; --primary-d:#4338ca; --green:#16a34a; --red:#dc2626; --chip:#eef0ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+  header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:22px 16px;text-align:center}
+  header h1{margin:0;font-size:1.7rem;letter-spacing:.3px}
+  header p{margin:6px 0 0;opacity:.9;font-size:.95rem}
+  main{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  .grid2{display:grid;gap:16px;grid-template-columns:1fr}
+  @media(min-width:760px){.grid2{grid-template-columns:1fr 1fr}}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(20,30,60,.05)}
+  h2{margin:0 0 12px;font-size:1.1rem}
+  label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 4px}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:.95rem;background:#fff;color:var(--text)}
+  input:focus,select:focus{outline:2px solid #c7c3ff;border-color:var(--primary)}
+  button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-size:.92rem;font-weight:600;background:var(--primary);color:#fff}
+  button:hover{background:var(--primary-d)}
+  button.ghost{background:#fff;color:var(--text);border:1px solid var(--line)}
+  button.ghost:hover{background:#f1f3f9}
+  button.danger{background:#fff;color:var(--red);border:1px solid #f3c6c6;padding:6px 10px}
+  .row{display:flex;gap:8px}
+  .row input{flex:1}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{background:var(--chip);color:var(--primary-d);padding:6px 10px;border-radius:999px;font-size:.88rem;display:flex;align-items:center;gap:6px}
+  .chip button{background:none;color:var(--muted);padding:0 2px;font-size:1rem;line-height:1}
+  .checks{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--text);background:#f6f7fb;border:1px solid var(--line);padding:6px 10px;border-radius:8px;font-size:.88rem;cursor:pointer}
+  .checks input{width:auto}
+  .bal{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+  .bal:last-child{border-bottom:0}
+  .pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}.zero{color:var(--muted);font-weight:700}
+  .settle{padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;margin-bottom:8px;font-size:.95rem}
+  .exp{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .exp:last-child{border-bottom:0}
+  .exp small{color:var(--muted);display:block}
+  .bar-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.88rem}
+  .bar-row .name{width:90px;color:var(--muted)}
+  .bar-track{flex:1;background:#eef0f6;border-radius:6px;height:18px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,#4f46e5,#7c3aed);border-radius:6px;transition:width .4s}
+  .bar-row .val{width:80px;text-align:right}
+  .empty{color:var(--muted);font-size:.9rem;padding:6px 0}
+  .tools{display:flex;flex-wrap:wrap;gap:8px}
+  .total{font-size:1.4rem;font-weight:800;margin-bottom:6px}
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>SplitEasy</h1>
+  <p>Split shared expenses with friends, hostel mates and roommates - and settle up with the fewest payments.</p>
+</header>
+
+<main>
+  <div class="grid2">
+    <section>
+      <h2>1. Add people</h2>
+      <div class="row">
+        <input id="memberName" placeholder="Enter a name, e.g. Aarav" maxlength="20">
+        <button id="addMemberBtn">Add</button>
+      </div>
+      <div class="chips" id="memberChips"></div>
+    </section>
+
+    <section>
+      <h2>2. Add an expense</h2>
+      <label for="desc">What was it for?</label>
+      <input id="desc" placeholder="e.g. Dinner, Groceries, Cab" maxlength="40">
+      <div class="row">
+        <div style="flex:1">
+          <label for="amount">Amount (Rs)</label>
+          <input id="amount" type="number" min="0" step="0.01" placeholder="0.00">
+        </div>
+        <div style="flex:1">
+          <label for="category">Category</label>
+          <select id="category">
+            <option>Food</option><option>Travel</option><option>Rent</option>
+            <option>Groceries</option><option>Entertainment</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <label for="payer">Paid by</label>
+      <select id="payer"></select>
+      <label>Split between</label>
+      <div class="checks" id="splitChecks"></div>
+      <div style="margin-top:14px"><button id="addExpenseBtn">Add expense</button></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section>
+      <h2>Who owes what</h2>
+      <div id="balances"></div>
+    </section>
+    <section>
+      <h2>Settle up (fewest payments)</h2>
+      <div id="settlements"></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Spending by category</h2>
+    <div class="total" id="totalSpent">Rs 0.00</div>
+    <div id="chart"></div>
+  </section>
+
+  <section>
+    <h2>All expenses</h2>
+    <div id="expenseList"></div>
+    <div class="tools" style="margin-top:14px">
+      <button class="ghost" id="csvBtn">Export CSV</button>
+      <button class="ghost" id="demoBtn">Load demo data</button>
+      <button class="ghost" id="resetBtn">Reset all</button>
+    </div>
+  </section>
+</main>
+
+<footer>SplitEasy - built with HTML, CSS and JavaScript. Data is saved in your browser (localStorage).</footer>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "spliteasy_v1";
+  var state = { members: [], expenses: [] };
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){ var s = JSON.parse(raw); if(s && Array.isArray(s.members) && Array.isArray(s.expenses)) state = s; }
+    }catch(e){}
+  }
+  function save(){
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function money(paise){ return "Rs " + (paise/100).toFixed(2); }
+
+  /* ---------- core logic (all money in paise to avoid float errors) ---------- */
+  function computeBalances(){
+    var bal = {};
+    state.members.forEach(function(m){ bal[m] = 0; });
+    state.expenses.forEach(function(e){
+      var n = e.split.length;
+      if(!n) return;
+      var base = Math.floor(e.amount / n);
+      var rem = e.amount - base * n;
+      bal[e.payer] = (bal[e.payer] || 0) + e.amount;
+      e.split.forEach(function(p, i){
+        bal[p] = (bal[p] || 0) - (base + (i < rem ? 1 : 0));
+      });
+    });
+    return bal;
+  }
+
+  function computeSettlements(bal){
+    var debtors = [], creditors = [];
+    Object.keys(bal).forEach(function(name){
+      if(bal[name] < 0) debtors.push({name:name, amt:-bal[name]});
+      else if(bal[name] > 0) creditors.push({name:name, amt:bal[name]});
+    });
+    debtors.sort(function(a,b){return b.amt-a.amt;});
+    creditors.sort(function(a,b){return b.amt-a.amt;});
+    var out = [], i = 0, j = 0;
+    while(i < debtors.length && j < creditors.length){
+      var t = Math.min(debtors[i].amt, creditors[j].amt);
+      out.push({from:debtors[i].name, to:creditors[j].name, amt:t});
+      debtors[i].amt -= t; creditors[j].amt -= t;
+      if(debtors[i].amt === 0) i++;
+      if(creditors[j].amt === 0) j++;
+    }
+    return out;
+  }
+
+  /* ---------- rendering ---------- */
+  function renderMembers(){
+    var chips = $("memberChips");
+    if(!state.members.length){ chips.innerHTML = '<div class="empty">No one added yet. Add at least 2 people.</div>'; }
+    else{
+      chips.innerHTML = state.members.map(function(m){
+        return '<span class="chip">' + esc(m) + '<button title="Remove" data-rm="' + esc(m) + '">&times;</button></span>';
+      }).join("");
+    }
+    $("payer").innerHTML = state.members.map(function(m){ return "<option>" + esc(m) + "</option>"; }).join("");
+    $("splitChecks").innerHTML = state.members.map(function(m){
+      return '<label><input type="checkbox" value="' + esc(m) + '" checked>' + esc(m) + "</label>";
+    }).join("") || '<div class="empty">Add people first.</div>';
+  }
+
+  function renderBalances(){
+    var bal = computeBalances();
+    var names = state.members;
+    $("balances").innerHTML = names.length ? names.map(function(n){
+      var v = bal[n] || 0;
+      var cls = v > 0 ? "pos" : v < 0 ? "neg" : "zero";
+      var txt = v > 0 ? "gets back " + money(v) : v < 0 ? "owes " + money(-v) : "settled";
+      return '<div class="bal"><span>' + esc(n) + '</span><span class="' + cls + '">' + txt + "</span></div>";
+    }).join("") : '<div class="empty">Nothing to show yet.</div>';
+
+    var s = computeSettlements(bal);
+    $("settlements").innerHTML = s.length ? s.map(function(x){
+      return '<div class="settle"><b>' + esc(x.from) + "</b> pays <b>" + esc(x.to) + "</b> " + money(x.amt) + "</div>";
+    }).join("") : '<div class="empty">All settled. No payments needed.</div>';
+  }
+
+  function renderChart(){
+    var totals = {}, sum = 0;
+    state.expenses.forEach(function(e){ totals[e.category] = (totals[e.category]||0) + e.amount; sum += e.amount; });
+    $("totalSpent").textContent = "Total: " + money(sum);
+    var cats = Object.keys(totals).sort(function(a,b){return totals[b]-totals[a];});
+    $("chart").innerHTML = cats.length ? cats.map(function(c){
+      var pct = Math.round(totals[c] / sum * 100);
+      return '<div class="bar-row"><span class="name">' + esc(c) + '</span><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%"></div></div><span class="val">' + money(totals[c]) + "</span></div>";
+    }).join("") : '<div class="empty">No expenses yet.</div>';
+  }
+
+  function renderExpenses(){
+    var list = state.expenses.slice().reverse();
+    $("expenseList").innerHTML = list.length ? list.map(function(e){
+      return '<div class="exp"><div><b>' + esc(e.desc) + "</b> - " + money(e.amount) +
+        "<small>" + esc(e.category) + " | paid by " + esc(e.payer) + " | split: " + e.split.map(esc).join(", ") + "</small></div>" +
+        '<button class="danger" data-del="' + e.id + '">Delete</button></div>';
+    }).join("") : '<div class="empty">No expenses yet. Add one above.</div>';
+  }
+
+  function renderAll(){ renderMembers(); renderBalances(); renderChart(); renderExpenses(); }
+
+  /* ---------- actions ---------- */
+  function addMember(){
+    var name = $("memberName").value.trim();
+    if(!name) return alert("Please enter a name.");
+    if(state.members.some(function(m){ return m.toLowerCase() === name.toLowerCase(); })) return alert("That name already exists.");
+    state.members.push(name);
+    $("memberName").value = "";
+    save(); renderAll();
+  }
+
+  function removeMember(name){
+    var used = state.expenses.some(function(e){ return e.payer === name || e.split.indexOf(name) !== -1; });
+    if(used) return alert(name + " is part of existing expenses. Delete those expenses first.");
+    state.members = state.members.filter(function(m){ return m !== name; });
+    save(); renderAll();
+  }
+
+  function addExpense(){
+    var desc = $("desc").value.trim();
+    var amt = Math.round(parseFloat($("amount").value) * 100);
+    var payer = $("payer").value;
+    var split = Array.prototype.slice.call(document.querySelectorAll("#splitChecks input:checked")).map(function(c){ return c.value; });
+    if(state.members.length < 2) return alert("Add at least 2 people first.");
+    if(!desc) return alert("Enter a description.");
+    if(!(amt > 0)) return alert("Enter a valid amount greater than 0.");
+    if(!payer) return alert("Choose who paid.");
+    if(!split.length) return alert("Select at least one person to split with.");
+    state.expenses.push({ id: Date.now() + Math.floor(Math.random()*1000), desc: desc, amount: amt, payer: payer, category: $("category").value, split: split });
+    $("desc").value = ""; $("amount").value = "";
+    save(); renderAll();
+  }
+
+  function deleteExpense(id){
+    state.expenses = state.expenses.filter(function(e){ return String(e.id) !== String(id); });
+    save(); renderAll();
+  }
+
+  function exportCSV(){
+    if(!state.expenses.length) return alert("No expenses to export.");
+    var rows = [["Description","Amount (Rs)","Category","Paid by","Split between"]];
+    state.expenses.forEach(function(e){
+      rows.push([e.desc, (e.amount/100).toFixed(2), e.category, e.payer, e.split.join(" / ")]);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(",");
+    }).join("\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+    a.download = "spliteasy-expenses.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function loadDemo(){
+    state = {
+      members: ["Aarav","Diya","Rohan","Meera"],
+      expenses: [
+        {id:1,desc:"Dinner at mess",amount:96000,payer:"Aarav",category:"Food",split:["Aarav","Diya","Rohan","Meera"]},
+        {id:2,desc:"Cab to campus",amount:45000,payer:"Diya",category:"Travel",split:["Diya","Rohan","Meera"]},
+        {id:3,desc:"Monthly groceries",amount:218050,payer:"Rohan",category:"Groceries",split:["Aarav","Diya","Rohan","Meera"]},
+        {id:4,desc:"Movie night",amount:120000,payer:"Meera",category:"Entertainment",split:["Aarav","Meera"]}
+      ]
+    };
+    save(); renderAll();
+  }
+
+  function resetAll(){
+    if(confirm("Delete all people and expenses?")){ state = {members:[],expenses:[]}; save(); renderAll(); }
+  }
+
+  /* ---------- events ---------- */
+  $("addMemberBtn").addEventListener("click", addMember);
+  $("memberName").addEventListener("keydown", function(e){ if(e.key === "Enter") addMember(); });
+  $("addExpenseBtn").addEventListener("click", addExpense);
+  $("csvBtn").addEventListener("click", exportCSV);
+  $("demoBtn").addEventListener("click", loadDemo);
+  $("resetBtn").addEventListener("click", resetAll);
+  $("memberChips").addEventListener("click", function(e){
+    var n = e.target.getAttribute("data-rm"); if(n) removeMember(n);
+  });
+  $("expenseList").addEventListener("click", function(e){
+    var id = e.target.getAttribute("data-del"); if(id) deleteExpense(id);
+  });
+
+  load(); renderAll();
+})();
+</script>
+</body>
+</html>
